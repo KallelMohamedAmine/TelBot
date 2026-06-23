@@ -1,4 +1,4 @@
-from typing_extensions import Collection
+
 from qdrant_client import QdrantClient
 from qdrant_client.http import models
 from app.config import settings
@@ -36,7 +36,7 @@ def upsert_vectors(points :list[dict]) :
         for point in points
     ]
     client.upsert(
-        collecion_name = settings.COLLECTION_NAME,
+        collection_name = settings.COLLECTION_NAME,
         points = qdrant_points,
     )
     
