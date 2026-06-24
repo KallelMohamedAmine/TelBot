@@ -3,3 +3,5 @@ uvicorn[standard]
 httpx
 python-dotenv
 qdrant-client
+markitdown[all]
+python-multipart
