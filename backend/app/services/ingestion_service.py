@@ -1,0 +1,84 @@
+import hashlib
+from pathlib import Path
+from typing import Any
+import uuid
+from markitdown import MarkItDown
+
+from app.core.chunking import chunk_text
+from app.services.ollama_client import get_embedding
+from app.services.qdrant_client import ensure_collection_exists, upsert_vectors
+INGESTION_STATUS: dict[str, dict[str, Any]] = {}
+
+def _project_root() -> Path:
+    return Path(__file__).resolve().parents[3]
+
+def _upload_dir()->Path:
+    upload_dir = _project_root() / "data" / "uploads"
+    upload_dir.mkdir(parents=True,exist_ok=True)
+    return upload_dir
+
+def _extract_text(file_path:Path)->str:
+    md = MarkItDown()
+    result = md.convert(str(file_path))
+    text  = (result.text_content or "").strip()
+    return text
+
+async def ingest_document(file_bytes : bytes , original_filename :str) ->dict[str,Any]:
+    document_id = hashlib.sha256(file_bytes).hexdigest()
+    INGESTION_STATUS[document_id] = {"status":"processing","filename":original_filename}
+    
+    try:
+        ensure_collection_exists()
+        
+        extension = Path(original_filename).suffix
+        saved_name = f"{document_id}{extension}"
+        file_path = _upload_dir() / saved_name
+        file_path.write_bytes(file_bytes)
+        
+        text = _extract_text(file_path)
+        if not text:
+            raise ValueError("No text ectracted from document.")
+
+        chunks = chunk_text(text , chunk_size=1000,overlap=150)
+        if not chunks:
+            raise ValueError("Chunking produced no chunks.")
+
+        points = []
+        
+        for idx,chunk in enumerate(chunks):
+            vector = await get_embedding(chunk)
+            points.append(
+                {
+                    "id": str(uuid.uuid5(uuid.NAMESPACE_DNS, f"{document_id}-{idx}")),
+                    "vector":vector,
+                    "payload":{
+                        "text":chunk,
+                        "source":original_filename,
+                        "document_id":document_id,
+                        "chunk_id":idx,
+                    },
+                }
+            )
+        upsert_vectors(points)
+        INGESTION_STATUS[document_id] = {
+            "status": "done",
+            "filename": original_filename,
+            "chunks_count": len(chunks),
+        }
+        return {
+            "document_id": document_id,
+            "filename": original_filename,
+            "chunks_count": len(chunks),
+            "status": "done",
+        }
+    except Exception as exc:
+        INGESTION_STATUS[document_id] = {
+            "status": "failed",
+            "filename": original_filename,
+            "error": str(exc),
+        }
+        raise
+    
+    
+def get_ingestion_status(document_id: str) -> dict[str, Any]:
+    return INGESTION_STATUS.get(document_id, {"status": "not_found"})
