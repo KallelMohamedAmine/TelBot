@@ -16,7 +16,7 @@ async def get_embedding(text : str) -> list[float]:
 
 async def chat_completion(prompt:str,context:str ="")->str:
     if context :
-        full_prompt = full_prompt = f"""Use the following context to answer the question. 
+        full_prompt  = f"""Use the following context to answer the question. 
 If the answer is not in the context, say you don't know.
 Context:
 {context}
