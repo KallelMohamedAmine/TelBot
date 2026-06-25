@@ -18,5 +18,11 @@ class Settings:
         ".pptx",
         ".xlsx",
     }
+    
+    USE_RERANKER : bool = os.getenv("USE_RERANKER","false").lower() in {"1","true","yes"}
+    RERANK_MODEL: str = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
+    RETRIEVAL_CANDIDATES: int = int(os.getenv("RETRIEVAL_CANDIDATES", "20"))
+    RERANK_DEVICE: str = os.getenv("RERANK_DEVICE", "cpu")
+
 
 settings = Settings()
