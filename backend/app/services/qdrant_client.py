@@ -99,6 +99,24 @@ def document_exists(document_id: str) -> bool:
     return result.count > 0
 
 
+def count_document_chunks(document_id: str) -> int:
+    client = get_client()
+
+    result = client.count(
+        collection_name=settings.COLLECTION_NAME,
+        count_filter=models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="document_id",
+                    match=models.MatchValue(value=document_id),
+                )
+            ]
+        ),
+        exact=True,
+    )
+    return result.count
+
+
 def get_document_source(document_id: str) -> str | None:
     client = get_client()
 

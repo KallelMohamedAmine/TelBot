@@ -7,6 +7,7 @@ from markitdown import MarkItDown
 from app.core.chunking import chunk_text
 from app.services.ollama_client import get_embedding
 from app.services.qdrant_client import (
+    count_document_chunks,
     delete_by_source,
     document_exists,
     ensure_collection_exists,
@@ -41,6 +42,8 @@ async def ingest_document(file_bytes : bytes , original_filename :str) ->dict[st
         ensure_collection_exists()
         if document_exists(document_id):
             existing_filename = get_document_source(document_id)
+            existing_chunks = count_document_chunks(document_id)
+
             if existing_filename:
                 message = (
                     f"This exact file content was already ingested as '{existing_filename}'."
@@ -48,22 +51,22 @@ async def ingest_document(file_bytes : bytes , original_filename :str) ->dict[st
             else:
                 message = "This exact file content was already ingested."
 
-            duplicate_result = {
+            # Stored status reflects the document's TRUE state: it is fully ingested.
+            INGESTION_STATUS[document_id] = {
+                "status": "done",
+                "filename": existing_filename or original_filename,
+                "chunks_count": existing_chunks,
+            }
+
+            # The upload RESPONSE still tells the caller it was a duplicate (not re-ingested).
+            return {
                 "status": "already_exists",
                 "document_id": document_id,
                 "filename": original_filename,
                 "existing_filename": existing_filename,
-                "chunks_count": None,
+                "chunks_count": existing_chunks,
                 "message": message,
             }
-            INGESTION_STATUS[document_id] = {
-                "status": "already_exists",
-                "filename": original_filename,
-                "existing_filename": existing_filename,
-                "chunks_count": None,
-                "message": message,
-            }
-            return duplicate_result
         
         delete_by_source(original_filename)
         extension = Path(original_filename).suffix
@@ -73,7 +76,7 @@ async def ingest_document(file_bytes : bytes , original_filename :str) ->dict[st
         
         text = _extract_text(file_path)
         if not text:
-            raise ValueError("No text ectracted from document.")
+            raise ValueError("No text extracted from document.")
 
         chunks = chunk_text(text , chunk_size=1000,overlap=150)
         if not chunks:
