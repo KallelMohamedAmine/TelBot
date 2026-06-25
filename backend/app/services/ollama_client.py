@@ -26,10 +26,14 @@ Answer:"""
         full_prompt = prompt
     async with httpx.AsyncClient(timeout = 120.0) as client:
         response = await client.post(f"{settings.OLLAMA_URL}/api/generate",
-                                     json = {
+                                        json = {
                                          "model": settings.CHAT_MODEL,
                                          "prompt": full_prompt,
                                          "stream": False,
+                                         "options": {
+                                             "temperature": 0,
+                                             "num_predict": 512,
+                                         },
                                      },)
         response.raise_for_status()
         data = response.json()

@@ -15,12 +15,18 @@ def build_rag_prompt(question :str, context_chunks : list[str]) -> str :
     
     prompt = f"""You are a helpful assistant for Telnet employees.
 Answer the question using ONLY the context below.
-If the answer is not in the context, say: "I don't know based on the provided documents."
-Do not invent information.
+
+Rules:
+- If the answer is directly stated, answer it concisely.
+- If the context has a date range and the user asks for a deadline or end date, use the END of that range.
+- If the context is a table with messy formatting, still read the row values normally.
+- If the answer is truly not in the context, say: "I don't know based on the provided documents."
+- Do not invent information.
+
 Context:
 {context_block}
+
 Question: {question}
 Answer:"""
-    return prompt    
-    
+    return prompt
         
