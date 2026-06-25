@@ -80,3 +80,42 @@ def delete_by_source(source: str) -> None:
             )
         ),
     )
+    
+def document_exists(document_id: str) -> bool:
+    client = get_client()
+
+    result = client.count(
+        collection_name=settings.COLLECTION_NAME,
+        count_filter=models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="document_id",
+                    match=models.MatchValue(value=document_id),
+                )
+            ]
+        ),
+        exact=True,
+    )
+    return result.count > 0
+
+
+def get_document_source(document_id: str) -> str | None:
+    client = get_client()
+
+    points, _ = client.scroll(
+        collection_name=settings.COLLECTION_NAME,
+        scroll_filter=models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="document_id",
+                    match=models.MatchValue(value=document_id),
+                )
+            ]
+        ),
+        limit=1,
+        with_payload=True,
+        with_vectors=False,
+    )
+    if not points:
+        return None
+    return points[0].payload.get("source")

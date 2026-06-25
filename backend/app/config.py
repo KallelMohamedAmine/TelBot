@@ -9,6 +9,14 @@ class Settings:
     CHAT_MODEL: str = os.getenv("CHAT_MODEL", "qwen2.5:3b-instruct")
     COLLECTION_NAME: str = os.getenv("COLLECTION_NAME", "documents")
     EMBEDDING_DIM: int = 1024
-
+    MAX_UPLOAD_SIZE_MB :int  = int(os.getenv("MAX_UPLOAD_SIZE_MB","20"))
+    ALLOWED_EXTENSIONS: set[str] = {
+        ".pdf",
+        ".docx",
+        ".txt",
+        ".md",
+        ".pptx",
+        ".xlsx",
+    }
 
 settings = Settings()

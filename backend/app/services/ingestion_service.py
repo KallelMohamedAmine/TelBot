@@ -6,7 +6,17 @@ from markitdown import MarkItDown
 
 from app.core.chunking import chunk_text
 from app.services.ollama_client import get_embedding
-from app.services.qdrant_client import ensure_collection_exists, upsert_vectors
+from app.services.qdrant_client import (
+    delete_by_source,
+    document_exists,
+    ensure_collection_exists,
+    get_document_source,
+    upsert_vectors,
+)
+
+
+
+
 INGESTION_STATUS: dict[str, dict[str, Any]] = {}
 
 def _project_root() -> Path:
@@ -29,7 +39,33 @@ async def ingest_document(file_bytes : bytes , original_filename :str) ->dict[st
     
     try:
         ensure_collection_exists()
+        if document_exists(document_id):
+            existing_filename = get_document_source(document_id)
+            if existing_filename:
+                message = (
+                    f"This exact file content was already ingested as '{existing_filename}'."
+                )
+            else:
+                message = "This exact file content was already ingested."
+
+            duplicate_result = {
+                "status": "already_exists",
+                "document_id": document_id,
+                "filename": original_filename,
+                "existing_filename": existing_filename,
+                "chunks_count": None,
+                "message": message,
+            }
+            INGESTION_STATUS[document_id] = {
+                "status": "already_exists",
+                "filename": original_filename,
+                "existing_filename": existing_filename,
+                "chunks_count": None,
+                "message": message,
+            }
+            return duplicate_result
         
+        delete_by_source(original_filename)
         extension = Path(original_filename).suffix
         saved_name = f"{document_id}{extension}"
         file_path = _upload_dir() / saved_name
