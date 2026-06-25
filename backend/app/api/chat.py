@@ -1,4 +1,4 @@
-from numpy import result_type
+
 from pydantic import BaseModel ,Field
 from fastapi import APIRouter , HTTPException
 
