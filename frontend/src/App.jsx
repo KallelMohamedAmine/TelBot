@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import MessageList from './components/MessageList.jsx'
 import ChatInput from './components/ChatInput.jsx'
-
+import { streamChat } from './api.js'
 function App() {
   const [messages, setMessages] = useState([
     {
@@ -17,23 +17,51 @@ function App() {
       sources: [{ source: 'policy_v2.txt' }],
     },
   ])
+  const [isStreaming, setIsStreaming] = useState(false)
 
-  function handleSend(question) {
-    // 1. Add user message
-    const userMsg = { id: Date.now(), role: 'user', text: question }
-    setMessages((prev) => [...prev, userMsg])
-
-    // 2. Fake bot reply after 600ms — replaced by real streaming in next step
-    setTimeout(() => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now() + 1,
-          role: 'bot',
-          text: 'This is a placeholder reply. Streaming comes next!',
-        },
-      ])
-    }, 600)
+  async function handleSend(question) {
+    const botId = Date.now() + 1
+  
+    // 1. Add user bubble + empty bot message (text fills in as tokens arrive)
+    setMessages((prev) => [
+      ...prev,
+      { id: Date.now(), role: 'user', text: question },
+      { id: botId, role: 'bot', text: '', sources: [] },
+    ])
+    setIsStreaming(true)
+  
+    await streamChat(
+      question,
+  
+      // onToken — append each token to the bot message
+      (token) => {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === botId ? { ...m, text: m.text + token } : m
+          )
+        )
+      },
+  
+      // onSources — attach sources when stream ends
+      (sources) => {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === botId ? { ...m, sources } : m
+          )
+        )
+      },
+  
+      // onError — show error in the bot bubble
+      (detail) => {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === botId ? { ...m, text: `Error: ${detail}` } : m
+          )
+        )
+      }
+    )
+  
+    setIsStreaming(false)
   }
 
   return (
@@ -124,9 +152,9 @@ function App() {
         <div className="relative z-10 flex-1 overflow-y-auto p-6">
           <MessageList messages={messages} />
         </div>
-        
+
         {/* Input — now lives in ChatInput.jsx */}
-        <ChatInput onSend={handleSend} />
+        <ChatInput onSend={handleSend} disabled={isStreaming}   />
       </main>
     </div>
   )
