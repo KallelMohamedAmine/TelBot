@@ -1,5 +1,7 @@
 import httpx
 from app.config import settings
+import json 
+from collections.abc import AsyncIterator
 
 
 async def get_embedding(text : str) -> list[float]:
@@ -38,3 +40,34 @@ Answer:"""
         response.raise_for_status()
         data = response.json()
         return data["response"]
+    
+    
+    
+async def chat_completion_stream(prompt :str) -> AsyncIterator[str]:
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        async with client.stream(
+            "POST",
+            f"{settings.OLLAMA_URL}/api/generate",
+            json = {
+                "model" : settings.CHAT_MODEL,
+                "prompt" : prompt,
+                "stream":True,
+                "options":{
+                    "temperature" :0,
+                    "num_predict":512,
+                },
+            },
+            
+        ) as response:
+            response.raise_for_status()
+            async for line in response.aiter_lines():
+                if not line.strip():
+                    continue
+                
+                data = json.loads(line)
+                token = data.get("response", "")
+                if token:
+                    yield token
+                if data.get("done"):
+                    break
+                
