@@ -1,7 +1,18 @@
 
 function Message({ message }) {
     const isUser = message.role === 'user'
-  
+    // before the isUser check, add at the top of the function:
+      if (message.role === 'system') {
+        return (
+          <div className={`rounded-xl px-4 py-2.5 text-sm ${
+            message.error
+              ? 'bg-red-50 text-red-600'
+              : 'bg-emerald-50 text-emerald-700'
+          }`}>
+            {message.text}
+          </div>
+        )
+      }
     
     if (isUser) {
       return (

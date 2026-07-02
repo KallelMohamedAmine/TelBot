@@ -1,10 +1,11 @@
 // ChatInput.jsx — textarea + send button + paperclip (upload later)
 
-import { useState } from 'react'
+import { useState,useRef } from 'react'
 
-function ChatInput({ onSend, disabled = false }) {
+function ChatInput({ onSend,onUpload, disabled = false }) {
   const [text, setText] = useState('')
-
+  const fileInputRef = useRef(null)
+  const [uploading, setUploading] = useState(false)
   function handleSubmit() {
     const question = text.trim()
     if (!question || disabled) return
@@ -12,15 +13,28 @@ function ChatInput({ onSend, disabled = false }) {
     onSend(question)   
     setText('')       
   }
-
+  async function handleFileChange(e) {
+    const file = e.target.files[0]
+    if (!file) return
+  
+    setUploading(true)
+    try {
+      await onUpload(file)        
+    } finally {
+      setUploading(false)
+      e.target.value = ''           
+    }
+  }
   return (
     <div className="relative z-10 px-4 pb-3">
       <div className="mx-auto max-w-[52rem]">
         <div className="flex items-end gap-2 rounded-2xl border border-sky-100 bg-white/85 p-3 shadow-lg shadow-sky-100/50 backdrop-blur-sm">
-          {/* Paperclip — upload wired later */}
+          {/* Paperclip — triggers hidden file input */}
           <button
             type="button"
-            className="flex h-9 w-9 shrink-0 items-center justify-center text-slate-500 transition hover:text-sky-600"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading || disabled}
+            className="flex h-9 w-9 shrink-0 items-center justify-center text-slate-500 transition hover:text-sky-600 disabled:opacity-50"
             aria-label="Upload document"
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
@@ -72,6 +86,14 @@ function ChatInput({ onSend, disabled = false }) {
         <p className="mt-2 text-center text-xs text-slate-400">
           TelBot is an AI assistant and can make mistakes. Please double-check responses.
         </p>
+        {/* Hidden file input — triggered by the paperclip button above */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.docx,.txt,.md,.pptx,.xlsx"
+          className="hidden"
+          onChange={handleFileChange}
+        />
       </div>
     </div>
   )

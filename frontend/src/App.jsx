@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import MessageList from './components/MessageList.jsx'
 import ChatInput from './components/ChatInput.jsx'
-import { streamChat } from './api.js'
+import { streamChat ,uploadDocument} from './api.js'
 function App() {
   const [messages, setMessages] = useState([
     {
@@ -62,6 +62,38 @@ function App() {
     )
   
     setIsStreaming(false)
+  }
+  async function handleUpload(file) {
+    // Show "uploading…" immediately in the chat as a system message
+    const statusId = Date.now()
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: statusId,
+        role: 'system',
+        text: `Uploading ${file.name}…`,
+      },
+    ])
+  
+    try {
+      const result = await uploadDocument(file)
+  
+      const text =
+        result.status === 'already_exists'
+          ? `"${result.existing_filename}" is already in the knowledge base (${result.chunks_count} chunks).`
+          : `"${result.filename}" ingested successfully — ${result.chunks_count} chunks added. You can now ask questions about it.`
+  
+      // Replace the "uploading…" message with the result
+      setMessages((prev) =>
+        prev.map((m) => (m.id === statusId ? { ...m, text, success: true } : m))
+      )
+    } catch (err) {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === statusId ? { ...m, text: `Upload failed: ${err.message}`, error: true } : m
+        )
+      )
+    }
   }
 
   return (
@@ -154,7 +186,7 @@ function App() {
         </div>
 
         {/* Input — now lives in ChatInput.jsx */}
-        <ChatInput onSend={handleSend} disabled={isStreaming}   />
+        <ChatInput onSend={handleSend} onUpload={handleUpload} disabled={isStreaming}   />
       </main>
     </div>
   )

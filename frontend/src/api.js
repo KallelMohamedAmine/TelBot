@@ -42,3 +42,20 @@ export async function streamChat(question , onToken , onSources,onError){
 }
 
 
+export async function uploadDocument(file){
+  
+  const body = new FormData()
+  body.append('file', file)
+  const response = await fetch(`${API_URL}/documents`,{
+    method:'POST',
+    body,
+  })
+  const data = await response.json()
+  if (!response.ok){
+    throw new Error(data.detail || `upload failed (${response.status})`)
+
+  }
+  return data
+
+
+}
