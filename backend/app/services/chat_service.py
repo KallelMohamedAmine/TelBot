@@ -11,7 +11,7 @@ GENERAL_SCORE_THRESHOLD = 0.50
 # Drop chunks whose score is more than this below the best match (removes weak irrelevant hits)
 SOURCE_RELEVANCE_GAP = 0.10
 # Also drop chunks scoring below this fraction of the best match (stops noisy cross-doc pollution)
-MIN_RELATIVE_SCORE = 0.85
+MIN_RELATIVE_SCORE = 0.88
 def _chunk_texts(retrieived :list[dict] ) -> list[str]:
     return [
         item["payload"]["text"]
@@ -97,21 +97,35 @@ def _is_likely_follow_up(question: str) -> bool:
     return any(marker in padded for marker in markers)
 
 
+def _prompt_question(question: str, history: list[dict]) -> str:
+    """Expand vague follow-ups so the LLM knows what 'it' refers to."""
+    if not history or not _is_likely_follow_up(question):
+        return question
+    user_turns = [h["text"] for h in history if h.get("role") == "user"]
+    if not user_turns:
+        return question
+    return f'About the previous topic ("{user_turns[-1]}"): {question}'
+
+
 
 
 async def answer_question(
     question: str,
     top_k: int = 5,
-    history: list[dict] = [],
+    history: list[dict] | None = None,
 ) -> dict:
-    retrieved_for_mode = await retrieve_relevant_chunks(question, top_k)
-    is_general = _best_score(retrieved_for_mode) < GENERAL_SCORE_THRESHOLD
+    if history is None:
+        history = []
 
+    # Follow-ups need history in the search query; everything else uses question alone
+    # (avoids old turns inflating scores on unrelated new questions).
     if history and _is_likely_follow_up(question):
         retrieval_query = _build_retrieval_query(question, history)
     else:
         retrieval_query = question
+
     retrieved = await retrieve_relevant_chunks(retrieval_query, top_k)
+    is_general = _best_score(retrieved) < GENERAL_SCORE_THRESHOLD
 
     if is_general:
         retrieved = []
@@ -119,7 +133,7 @@ async def answer_question(
         retrieved = _filter_relevant_chunks(retrieved)
 
     prompt = build_rag_prompt(
-        question=question,
+        question=_prompt_question(question, history),
         context_chunks=_chunk_texts(retrieved) if not is_general else [],
         history=history,
         is_general=is_general,
@@ -138,26 +152,26 @@ async def answer_question(
 async def answer_question_stream(
     question: str,
     top_k: int = 5,
-    history: list[dict] = [],
+    history: list[dict] | None = None,
 ) -> AsyncIterator[str]:
+    if history is None:
+        history = []
     try:
-        # Mode check: always use the CURRENT question alone (not poisoned by old history)
-        retrieved_for_mode = await retrieve_relevant_chunks(question, top_k)
-        is_general = _best_score(retrieved_for_mode) < GENERAL_SCORE_THRESHOLD
-        # Retrieval: use history only for follow-up questions
         if history and _is_likely_follow_up(question):
             retrieval_query = _build_retrieval_query(question, history)
         else:
             retrieval_query = question
+
         retrieved = await retrieve_relevant_chunks(retrieval_query, top_k)
-        # If general mode, don't use document chunks at all
+        is_general = _best_score(retrieved) < GENERAL_SCORE_THRESHOLD
+
         if is_general:
             retrieved = []
         else:
             retrieved = _filter_relevant_chunks(retrieved)
 
         prompt = build_rag_prompt(
-            question=question,
+            question=_prompt_question(question, history),
             context_chunks=_chunk_texts(retrieved) if not is_general else [],
             history=history,
             is_general=is_general,
