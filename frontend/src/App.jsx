@@ -4,64 +4,65 @@ import MessageList from './components/MessageList.jsx'
 import ChatInput from './components/ChatInput.jsx'
 import { streamChat ,uploadDocument} from './api.js'
 function App() {
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      role: 'user',
-      text: 'How many vacation days after three years?',
-    },
-    {
-      id: 2,
-      role: 'bot',
-      text: 'Employees receive 22 vacation days after three years.',
-      sources: [{ source: 'policy_v2.txt' }],
-    },
-  ])
+  const [messages, setMessages] = useState([])
   const [isStreaming, setIsStreaming] = useState(false)
 
   async function handleSend(question) {
-    const botId = Date.now() + 1
-  
-    // 1. Add user bubble + empty bot message (text fills in as tokens arrive)
+    const userId = Date.now()
+    const botId = userId + 1
+
+    // Build history from the last 6 user+bot messages (skip system messages)
+    const history = messages
+      .filter((m) => m.role === 'user' || m.role === 'bot')
+      .slice(-6)
+      .map((m) => ({ role: m.role, text: m.text }))
+
     setMessages((prev) => [
       ...prev,
-      { id: Date.now(), role: 'user', text: question },
-      { id: botId, role: 'bot', text: '', sources: [] },
+      { id: userId, role: 'user', text: question },
+      { id: botId, role: 'bot', text: '', sources: [], mode: 'grounded' },
     ])
     setIsStreaming(true)
   
-    await streamChat(
-      question,
+    try {
+      await streamChat(
+        question,
+        history,        
   
-      // onToken — append each token to the bot message
-      (token) => {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === botId ? { ...m, text: m.text + token } : m
+        (token) => {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botId ? { ...m, text: m.text + token } : m
+            )
           )
-        )
-      },
+        },
   
-      // onSources — attach sources when stream ends
-      (sources) => {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === botId ? { ...m, sources } : m
+       
+        (sources, mode) => {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botId ? { ...m, sources, mode } : m
+            )
           )
-        )
-      },
+        },
   
-      // onError — show error in the bot bubble
-      (detail) => {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === botId ? { ...m, text: `Error: ${detail}` } : m
+        (detail) => {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botId ? { ...m, text: `Error: ${detail}` } : m
+            )
           )
+        }
+      )
+    } catch (err) {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === botId ? { ...m, text: `Error: ${err.message}` } : m
         )
-      }
-    )
-  
-    setIsStreaming(false)
+      )
+    } finally {
+      setIsStreaming(false)
+    }
   }
   async function handleUpload(file) {
     // Show "uploading…" immediately in the chat as a system message

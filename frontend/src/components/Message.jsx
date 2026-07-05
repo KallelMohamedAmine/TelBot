@@ -31,7 +31,7 @@ function Message({ message }) {
           {message.text || '…'}
         </p>
   
-        {message.sources && message.sources.length > 0 && (
+        {message.mode !== 'general' && message.sources && message.sources.length > 0 && (
           <div className="mt-3 text-xs text-slate-400">
             <span className="font-medium">Sources: </span>
             {message.sources.map((s, i) => (

@@ -34,7 +34,7 @@ Answer:"""
                                          "stream": False,
                                          "options": {
                                              "temperature": 0,
-                                             "num_predict": 512,
+                                             "num_predict": 1024,
                                          },
                                      },)
         response.raise_for_status()
@@ -54,7 +54,7 @@ async def chat_completion_stream(prompt :str) -> AsyncIterator[str]:
                 "stream":True,
                 "options":{
                     "temperature" :0,
-                    "num_predict":512,
+                    "num_predict": 1024,
                 },
             },
             
