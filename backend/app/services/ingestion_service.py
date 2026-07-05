@@ -28,11 +28,13 @@ def _upload_dir()->Path:
     upload_dir.mkdir(parents=True,exist_ok=True)
     return upload_dir
 
-def _extract_text(file_path:Path)->str:
+def _extract_text(file_path: Path) -> str:
+    if file_path.suffix.lower() == ".md":
+        return file_path.read_text(encoding="utf-8").strip()
+
     md = MarkItDown()
     result = md.convert(str(file_path))
-    text  = (result.text_content or "").strip()
-    return text
+    return (result.text_content or "").strip()
 
 async def ingest_document(file_bytes : bytes , original_filename :str) ->dict[str,Any]:
     document_id = hashlib.sha256(file_bytes).hexdigest()
