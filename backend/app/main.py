@@ -1,14 +1,21 @@
 
-
+from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 from app.config import settings
 from app.api.chat import router as chat_router
 from app.api.documents import router as documents_router
-
+from app.api.sessions import router as sessions_router
 from fastapi.middleware.cors import CORSMiddleware
+from app.db import init_db
 
-app = FastAPI(title="TelBot API", version="0.1.0")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="TelBot API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -20,7 +27,7 @@ app.add_middleware(
 
 app.include_router(documents_router)
 app.include_router(chat_router)
-
+app.include_router(sessions_router)
 @app.get("/health")
 async def health():
     checks = {"backend": "ok"}

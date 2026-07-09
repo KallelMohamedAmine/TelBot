@@ -23,6 +23,5 @@ class Settings:
     RERANK_MODEL: str = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
     RETRIEVAL_CANDIDATES: int = int(os.getenv("RETRIEVAL_CANDIDATES", "20"))
     RERANK_DEVICE: str = os.getenv("RERANK_DEVICE", "cpu")
-
-
+    DATABASE_URL : str = os.getenv("DATABASE_URL","sqlite:///../data/telbot.db")
 settings = Settings()
