@@ -24,4 +24,5 @@ class Settings:
     RETRIEVAL_CANDIDATES: int = int(os.getenv("RETRIEVAL_CANDIDATES", "20"))
     RERANK_DEVICE: str = os.getenv("RERANK_DEVICE", "cpu")
     DATABASE_URL : str = os.getenv("DATABASE_URL","sqlite:///../data/telbot.db")
+    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:5173")
 settings = Settings()

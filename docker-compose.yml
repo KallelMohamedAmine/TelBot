@@ -13,7 +13,20 @@ services:
     environment:
       QDRANT_URL: http://qdrant:6333
       OLLAMA_URL: http://host.docker.internal:11434
+      DATABASE_URL: sqlite:////data/telbot.db
+      FRONTEND_URL: http://frontend:80
+    volumes:
+      - ./data:/data
     depends_on:
       - qdrant
     extra_hosts:
       - "host.docker.internal:host-gateway"
+  frontend:
+    build:
+      context : ./frontend
+      args :
+         VITE_API_URL: /api
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend

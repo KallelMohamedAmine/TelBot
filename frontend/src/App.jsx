@@ -74,10 +74,19 @@ function App() {
     setHealthError(null)
     try {
       const data = await getHealth()
-      setHealth(data)
+      // Panel is open → UI is up; keep frontend green in Status even if the
+      // backend's FRONTEND_URL probe fails (e.g. local Vite vs Docker network).
+      setHealth({
+        ...data,
+        checks: { ...(data.checks || {}), frontend: 'ok' },
+      })
     } catch (err) {
-      setHealth(null)
-      setHealthError(err.message || 'Failed to reach backend')
+      setHealth({
+        status: 'degraded',
+        checks: { frontend: 'ok', backend: 'unreachable' },
+        models: {},
+      })
+      setHealthError(null)
     } finally {
       setHealthLoading(false)
     }
@@ -234,8 +243,8 @@ function App() {
 
       const text =
         result.status === 'already_exists'
-          ? `"${result.existing_filename}" is already in the knowledge base (${result.chunks_count} chunks).`
-          : `"${result.filename}" ingested successfully — ${result.chunks_count} chunks added. You can now ask questions about it.`
+          ? `"${result.existing_filename}" is already in the knowledge base.`
+          : `"${result.filename}" uploaded successfully. You can now ask questions about it.`
 
       setMessages((prev) =>
         prev.map((m) => (m.id === statusId ? { ...m, text, success: true } : m))

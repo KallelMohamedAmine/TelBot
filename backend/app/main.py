@@ -19,7 +19,7 @@ app = FastAPI(title="TelBot API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins = ["http://localhost:5173"],
+    allow_origins = ["http://localhost:5173","http://localhost:8080"],
     allow_methods = ["*"],
     allow_headers = ["*"],
 )
@@ -44,6 +44,12 @@ async def health():
             checks["ollama"] = "ok" if response.status_code == 200 else "error"
         except httpx.HTTPError:
             checks["ollama"] = "unreachable"
+
+        try:
+            response = await client.get(settings.FRONTEND_URL)
+            checks["frontend"] = "ok" if response.status_code < 500 else "error"
+        except httpx.HTTPError:
+            checks["frontend"] = "unreachable"
 
     all_ok = all(value == "ok" for value in checks.values())
     return {

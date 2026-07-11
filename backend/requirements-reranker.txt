@@ -1,0 +1,2 @@
+# Optional: install locally when USE_RERANKER=true (not needed in Docker by default)
+sentence-transformers
