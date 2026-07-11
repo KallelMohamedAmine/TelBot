@@ -8,4 +8,4 @@ node_modules/
 PROJECT_CONTEXT.md
 backend/data/
 .vscode/
-sample.txt
+*.db

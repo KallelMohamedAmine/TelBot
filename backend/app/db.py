@@ -29,9 +29,23 @@ engine = create_engine(
 SessionLocal = sessionmaker(bind = engine ,autoflush=False , autocommit = False)
 
 def init_db()->None:
-    from app.models import chat
-    
-    Base.metadata.create_all(bind = engine)
+    from sqlalchemy import text
+
+    from app.models import chat  # noqa: F401
+
+    Base.metadata.create_all(bind=engine)
+
+    # Existing SQLite DBs won't get new columns from create_all — add pinned if missing
+    if settings.DATABASE_URL.startswith("sqlite"):
+        with engine.begin() as conn:
+            rows = conn.execute(text("PRAGMA table_info(sessions)")).fetchall()
+            col_names = {row[1] for row in rows}
+            if "pinned" not in col_names:
+                conn.execute(
+                    text(
+                        "ALTER TABLE sessions ADD COLUMN pinned BOOLEAN NOT NULL DEFAULT 0"
+                    )
+                )
     
 def get_db():
     db = SessionLocal()

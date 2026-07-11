@@ -49,4 +49,8 @@ async def health():
     return {
         "status": "ok" if all_ok else "degraded",
         "checks": checks,
+        "models": {
+            "chat": settings.CHAT_MODEL,
+            "embed": settings.EMBED_MODEL,
+        },
     }
