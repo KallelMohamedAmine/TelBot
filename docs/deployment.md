@@ -1,8 +1,6 @@
 # TelBot — Deployment Guide
 
 Operator guide for installing and running TelBot on the company station.
-For *what* the project is, see `[README.md](../README.md)`; for *why* it was
-designed this way, see `[docs/ARCHITECTURE.md](ARCHITECTURE.md)`.
 
 > Scope: single-host, trusted internal network. No public AI APIs at runtime.
 > This is a runbook — follow the steps in order.
@@ -95,7 +93,8 @@ so it can run substantially larger models than the development laptop.
 ```bash
 ollama pull qwen2.5:14b-instruct
 ollama pull bge-m3
-ollama pull deepseek-coder-v2:16b   # only if the VS Code assistant is deployed
+ollama pull deepseek-coder-v2:16b   # VS Code / Continue (see continue-setup.md)
+ollama pull qwen2.5-coder:3b        # Continue tab autocomplete
 ```
 
 ### 4.2 VRAM / RAM guidance
@@ -117,7 +116,40 @@ offload.
 - `EMBEDDING_DIM = 1024` in `backend/app/config.py` (no environment variable).
 - The Qdrant `documents` collection is created with `size=1024`, `distance=COSINE`.
 
+`**bge-m3` is already the optimal EN/FR/AR embedding choice**, so keep it. If you
+ever switch to a different embedding model with a different vector size you must:
 
+1. Edit `EMBEDDING_DIM` in `backend/app/config.py`.
+2. Delete/recreate the Qdrant `documents` collection (old vectors are incompatible).
+3. Re-ingest all documents.
+
+Do **not** change `EMBED_MODEL` to a non-1024 model without doing the above, or
+uploads will fail.
+
+### 4.4 Coding assistant (Continue) — shared station model
+
+The coding model is **not** inside Docker Compose. Developers use it from
+**VS Code** (Continue extension).
+
+**Simple rule for everyone:**
+
+
+| Machine              | Does this                                                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Company station**  | Pull `deepseek-coder-v2:16b` **once**. Allow LAN access to Ollama port `11434` (internal network only).                            |
+| **Developer laptop** | Install VS Code + Continue. Copy `continue/config.yaml`. Set `apiBase` to `http://STATION_IP:11434`. Do **not** download DeepSeek. |
+
+
+```bash
+# On the station only:
+ollama pull deepseek-coder-v2:16b
+ollama pull qwen2.5-coder:3b
+# Allow LAN (trusted network only), then restart Ollama:
+#   OLLAMA_HOST=0.0.0.0:11434
+```
+
+Plain-language steps, privacy checklist, and troubleshooting:
+`[continue-setup.md](continue-setup.md)`.
 
 ---
 
@@ -182,7 +214,7 @@ override in `docker-compose.yml` for the station.
 | `MAX_UPLOAD_SIZE_MB`   | `20`                      | raise if larger docs are needed    |
 | `USE_RERANKER`         | `false`                   | `true` to enable reranking (see 9) |
 | `RERANK_MODEL`         | `BAAI/bge-reranker-v2-m3` | keep                               |
-| `RERANK_DEVICE`        | `cpu`                     | `**cuda**` on the GPU station      |
+| `RERANK_DEVICE`        | `cpu`                     | `**cuda`** on the GPU station      |
 | `RETRIEVAL_CANDIDATES` | `20`                      | candidates fetched before rerank   |
 
 
@@ -368,6 +400,8 @@ Stop the stack and copy the whole `./data` folder (Qdrant + uploads + SQLite).
 - **No authentication** — intended for a trusted internal network / single station.
 - **Synchronous ingestion** — uploading waits until embedding completes.
 - **No in-app document delete** — remove vectors via Qdrant (see §10).
-- **VS Code coding assistant (Continue)** is a separate capability and is not part
-of this Compose stack; deploy it on developer machines pointing at Ollama.
+- **VS Code coding assistant (Continue)** is **not** inside Docker Compose.
+  - Station: host the heavy model (`deepseek-coder-v2:16b`) with Ollama.
+  - Developers: install Continue on their PCs and point `apiBase` at the station.
+  - Details: `[continue-setup.md](continue-setup.md)` and sample `[continue/config.yaml](../continue/config.yaml)`.
 
