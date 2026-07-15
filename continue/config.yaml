@@ -1,0 +1,43 @@
+# TelBot — Continue (VS Code) config
+#
+# Copy this file to:
+#   Windows:  %USERPROFILE%\.continue\config.yaml
+#   Linux/macOS:  ~/.continue/config.yaml
+#
+# ============================================
+# SIMPLE RULE (read this)
+# ============================================
+# 1. On the COMPANY STATION: pull deepseek-coder-v2:16b once (GPU).
+# 3. On each laptop, change apiBase below to the station IP, for example:
+#      apiBase: http://192.168.1.50:11434
+# 4. Keep allowAnonymousTelemetry: false (privacy).
+# 5. Use provider "ollama" only — no cloud AI providers.
+#
+# Full guide: docs/continue-setup.md
+# ============================================
+
+name: TelBot Local Coding Assistant
+version: 1.0.0
+schema: v1
+
+models:
+  # Heavy coding model 
+  # Laptops: change apiBase to http://STATION_IP:11434
+  - name: DeepSeek Coder v2 16B (station)
+    provider: ollama
+    model: deepseek-coder-v2:16b
+    apiBase: http://127.0.0.1:11434
+    roles:
+      - chat
+      - edit
+      - apply
+
+  # Small autocomplete model (Tab suggestions). 
+  - name: Qwen2.5 Coder 3B (autocomplete)
+    provider: ollama
+    model: qwen2.5-coder:3b
+    apiBase: http://127.0.0.1:11434
+    roles:
+      - autocomplete
+
+allowAnonymousTelemetry: false
