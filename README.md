@@ -16,6 +16,7 @@ enterprise station.
 - **See sources** when the answer comes from your documents (hidden for general chat)
 - **Keep conversations** in a sidebar (pin, delete, clear all) — stored in SQLite
 - **Check system status** from the UI (backend, Qdrant, Ollama, frontend)
+- **Private code generation** in VS Code (Continue → Ollama) — see below
 
 ---
 
@@ -37,12 +38,35 @@ default** and excluded from the Docker image to keep builds fast.
 
 ---
 
+## Private code generation (VS Code + Continue)
+
+TelBot also includes a **coding assistant** for developers (explain code, edit,
+autocomplete). It does **not** use the web API or Docker — only VS Code + the
+Continue extension + Ollama.
+
+```text
+Document chat:    Browser  →  TelBot (Docker)  →  Ollama
+Code assistant:   VS Code  →  Continue         →  Ollama
+```
+
+Developers get DeepSeek quality **without** downloading it on their laptops. Traffic stays on the company LAN; nothing goes to public AI APIs.
+
+
+| File                                               | Purpose                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------ |
+| `[continue/config.yaml](continue/config.yaml)`     | Sample Continue settings (copy + change `apiBase`)                       |
+| `[docs/continue-setup.md](docs/continue-setup.md)` | Full simple guide: station steps, laptop steps, privacy, troubleshooting |
+
+
+---
+
 ## Repository layout
 
 ```
 ├── backend/           # FastAPI app (ingest, chat, sessions, health)
 ├── frontend/          # React chat UI (nginx in Docker)
-├── docs/              # Architecture write-up + PDF
+├── continue/          # Sample Continue (VS Code) config for local Ollama
+├── docs/              # Architecture, deployment, Continue guide, report PDF
 ├── data/              # Runtime only (gitignored): uploads, Qdrant, telbot.db
 ├── docker-compose.yml
 └── .env.example
@@ -192,13 +216,15 @@ single-station tool.
 - Ingestion is synchronous (upload waits until embedding finishes).
 - No in-app “delete document” yet — clear vectors via Qdrant or wipe
 `data/qdrant` / the `documents` collection for a clean demo.
-- Coding assistant (Continue) is out of scope for the current codebase.
+- Continue runs outside Docker (per developer VS Code); see the setup guide.
 
 ---
 
 ## Further reading
 
 - [Architecture & plan](docs/ARCHITECTURE.md) — design rationale and internship scope
+- [Deployment guide](docs/deployment.md) — station install & runbook
+- [Continue / VS Code setup](docs/continue-setup.md) — private coding assistant
 - Swagger UI — live API reference when the backend is running
 
 ---
